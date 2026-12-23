@@ -1,8 +1,22 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { transactionsApi } from '../../api/transactions'
+import { transactionsApi, type TransferRequest } from '../../api/transactions'
 import { queryKeys } from '../../api/queryKeys'
 
 export const HISTORY_PAGE_SIZE = 10
+
+interface TransferInput {
+  request: TransferRequest
+  idempotencyKey: string
+}
+
+export function useTransfer() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ request, idempotencyKey }: TransferInput) =>
+      transactionsApi.transfer(request, idempotencyKey),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.accounts }),
+  })
+}
 
 export function useTransactions(accountNumber: string, page: number) {
   return useQuery({
@@ -28,4 +42,6 @@ export function useWithdraw(accountNumber: string) {
     mutationFn: (amount: number) => transactionsApi.withdraw(accountNumber, amount),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.accounts }),
   })
+
+  
 }
